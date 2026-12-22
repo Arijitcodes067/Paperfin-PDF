@@ -1,12 +1,26 @@
-# Paperfin PDF
+<p align="center"><img src="public/mark.svg" width="58" alt=""></p>
 
-[Open Paperfin](https://paperfin-pdf.vercel.app) · [Report an issue](https://github.com/Arijitcodes067/Paperfin-PDF/issues)
+<h1 align="center">Paperfin PDF</h1>
 
-Paperfin is a free, browser-based toolkit for PDFs. Search for a tool, choose a file and download the result. To keep working, choose **Continue with this PDF** and pass the result directly to the next tool.
+<p align="center"><strong>33 free PDF tools that run in your browser, even offline.</strong></p>
+<p align="center">
+  <a href="https://paperfin-pdf.vercel.app"><strong>Open Paperfin ↗</strong></a> ·
+  <a href="#all-33-tools">Browse tools</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="https://github.com/Arijitcodes067/Paperfin-PDF/issues">Report an issue</a>
+</p>
 
-No account, paid API or document-processing server is required. The site serves the application, fonts, WebAssembly modules and OCR language data. Your browser does the document processing.
+Paperfin lets you edit, convert and sign PDFs without uploading documents to a processing server. It runs on Angular 20 and Tailwind CSS 4. You can use it without an account, subscription or API key.
 
-## 33 tools
+## Try it with a scanned document
+
+1. Open [Paperfin](https://paperfin-pdf.vercel.app) and choose **Organize PDF**. Drag the page thumbnails into order or use the arrows on a phone.
+2. Choose **Organize PDF** to create the revised file. Under **Continue with this PDF**, select **OCR PDF** to reuse the result without downloading it first.
+3. Select English, Hindi or Bengali. Run **OCR PDF** and download the extracted text as a TXT file.
+
+For a searchable list of tools, press **Ctrl+K** or **⌘K**. Star the ones you use often to keep them in **Favorites**.
+
+## All 33 tools
 
 | Category | Tools |
 | --- | --- |
@@ -16,17 +30,17 @@ No account, paid API or document-processing server is required. The site serves 
 | Edit | Edit PDF, Sign PDF, Compare PDFs, Page numbers, Watermark, Crop PDF |
 | Security | Protect PDF, Unlock PDF, Redact PDF, Digitally sign PDF |
 
-### Common workflows
+## Choosing the right output
 
-- **Reorder a scan.** Open Organize PDF. Drag thumbnails, use the arrow buttons on a phone or type a sequence such as `3,1-2,3`. A repeated number duplicates a page.
-- **Annotate a document.** Use Edit PDF to add text, draw, highlight or replace a selected region. Change pages to add more marks. Undo removes the most recent mark.
-- **Read scanned pages.** Choose OCR PDF and select English, Hindi or Bengali. Download a TXT file and check names and figures manually. OCR accuracy depends on scan quality.
-- **Reduce size.** Start with the default mode to retain selectable text. If optimization makes the file larger, Paperfin returns the original bytes. Image-only modes can reduce image-heavy documents further but remove text, live forms and links.
-- **Process a folder of files.** Enable Batch mode before selecting multiple inputs in a supported tool. Paperfin runs one document at a time and packs results in a ZIP. Files that individually produce ZIPs keep those archives. Interactive editing, certificate signing, organizing and operations with multiple inputs have their own workflows.
-- **Compare revisions.** Select the original first. The report compares matching page positions and marks visible differences in red and green. Moving or inserting a page can affect many later comparisons.
-- **Find a tool again.** Star a tool to add it to Favorites. Use Ctrl+K or Cmd+K to search. Recent tools and theme preferences are stored locally.
+| Goal | What to choose |
+| --- | --- |
+| Keep text selectable in a smaller PDF | Start with the default **Compress PDF** mode. If the result would be larger, Paperfin keeps the original. Image-only modes flatten text, forms and links. |
+| Edit a document in Word or PowerPoint | Choose editable text. For a closer visual match, choose page images instead. |
+| Process several documents | Enable **Batch mode** before selecting files in a supported tool. Paperfin processes each file in sequence and packages the results in a ZIP. |
+| Compare two versions | Select the original first. **Compare PDFs** shows removed content in red and additions in green. It matches pages by position, so inserted pages can affect later comparisons. |
+| Sign a PDF | Use **Sign PDF** for a handwritten or typed mark. Use **Digitally sign PDF** with your own P12 or PFX certificate for a certificate signature. |
 
-### Saving and offline use
+## Privacy and offline use
 
 Choose **Offline** while connected and wait for **Offline ready**. This downloads approximately 23 MB of app assets, including language models. Use your browser's install menu or Add to Home Screen where supported. Browser storage limits and eviction can affect offline availability.
 
@@ -34,7 +48,7 @@ Choose **Offline** while connected and wait for **Offline ready**. This download
 
 Synced folders are available through your device’s file picker. On supported platforms, **Share / Save to cloud** opens the system share sheet. Your chosen destination may upload files. Paperfin has no provider-specific OAuth integration.
 
-### Output and safety notes
+## Output and safety notes
 
 - **Redaction** rebuilds all pages as images with opaque rectangles applied. This discards text layers, attachments, form data, links, original annotations as interactive objects and existing signatures. Cover the entire sensitive area and inspect the exported PDF before distribution. Crop, Highlight and Watermark do not redact content.
 - **Replace** paints over the chosen rectangle and writes replacement text in the rasterized copy. It does not reflow paragraphs or edit the original PDF font objects. Ordinary added text and ink are visual overlays.
@@ -57,7 +71,7 @@ npm run dev
 
 The development command builds the complete static app and serves it through Vite Preview. Rebuild after changes. To deploy, run `npm run build` and serve `dist/` over HTTPS. Vercel uses the Vite preset and the headers in `vercel.json`. No environment variables or API keys are needed.
 
-## Verification
+## Testing
 
 ```sh
 node --test tests.mjs
@@ -75,6 +89,12 @@ npm test
 
 The browser suite checks representative inputs. It does not guarantee accuracy for every language, device, certificate or document. Use a fresh browser profile for test builds to avoid previously installed service workers.
 
-## Implementation
+## How it works
 
-Angular 20 with standalone components, Tailwind CSS 4 and Vite. PDF.js renders pages, pdf-lib assembles documents, qpdf runs in a dedicated WebAssembly worker, and Tesseract.js runs OCR locally. ExcelJS, docx, docx-preview, html2canvas-pro and PptxGenJS handle Office conversion. A generated service worker caches static assets only.
+| Component | Implementation |
+| --- | --- |
+| Interface | Angular 20 standalone components, Tailwind CSS 4 and Vite |
+| PDF processing | PDF.js renders pages, pdf-lib creates and edits documents, and qpdf runs in a WebAssembly worker |
+| OCR and signing | Tesseract.js with bundled language models, plus LibPDF for certificate signing |
+| Office files | ExcelJS, docx, docx-preview, html2canvas-pro and PptxGenJS |
+| Offline access | A service worker caches app assets. IndexedDB stores results you explicitly save. |
