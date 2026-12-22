@@ -1,0 +1,13 @@
+{
+  "name":"paperfin-pdf",
+  "private":true,
+  "type":"module",
+  "scripts":{"dev":"vite","build":"node --test tests.mjs && vite build","preview":"vite preview"},
+  "dependencies":{
+    "@angular/common":"^20.3.0","@angular/compiler":"^20.3.0","@angular/core":"^20.3.0","@angular/forms":"^20.3.0","@angular/platform-browser":"^20.3.0",
+    "rxjs":"^7.8.2","zone.js":"~0.15.1","tslib":"^2.8.1",
+    "pdf-lib":"1.17.1","pdfjs-dist":"^5.4.0","fflate":"^0.8.2","docx":"^9.5.1","mammoth":"^1.10.0","pptxgenjs":"^4.0.1",
+    "@fontsource-variable/dm-sans":"^5.2.5","@fontsource/instrument-serif":"^5.2.5",
+    "@tailwindcss/vite":"^4.1.12","tailwindcss":"^4.1.12","vite":"^7.1.5"
+  }
+}
