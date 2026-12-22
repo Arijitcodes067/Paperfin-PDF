@@ -1,85 +1,638 @@
 <div [class.night]="dark" class="shell min-h-screen">
-<header><div class="wrap flex items-center justify-between">
-<button class="brand flex items-center gap-2" (click)="select(0);home.scrollIntoView()"><img src="/mark.svg" width="37" alt="">Paperfin</button>
-<nav class="flex items-center gap-6">
-<button class="hidden sm:block" (click)="select(0);list.scrollIntoView()">All tools</button>
-<button class="flex gap-2 items-center" (click)="select(5);list.scrollIntoView()"><span class="text-xl">☆</span> Favorites</button>
-<button class="mode" aria-label="Toggle dark mode" (click)="dark=!dark;save()">
-@if(dark){☀} @else {<svg width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 14A10 10 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>}
-</button></nav>
-</div></header>
-<main #home class="wrap">
-<section class="hero relative">
-<img class="flight" src="/flight.svg" alt="">
-<h1>PDF tools, <em>simplified.</em></h1>
-<p>Everything you need to work with PDFs. Free, fast and private.</p>
-<label class="search flex items-center gap-3"><svg width="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-<input id="search" class="flex-1 min-w-0" placeholder="Search tools…" [(ngModel)]="q" (input)="group=0" (keydown.enter)="shown.length && open(shown[0])">
-@if(q){<button (click)="q=''" aria-label="Clear search">✕</button>}@else{<kbd>⌘ K</kbd>}</label>
-</section>
-<section #list class="pb-12">
-<div class="bar flex items-center justify-between gap-4">
-<div class="filters flex gap-2 overflow-auto">
-@for(g of groups;track g;let i=$index){@if(i!==5||group===5){<button [class.active]="group===i" (click)="select(i)">{{g}}</button>}}
+  <header>
+    <div class="wrap flex items-center justify-between">
+      <button
+        class="brand flex items-center gap-2"
+        (click)="select(0); home.scrollIntoView()"
+      >
+        <img src="/mark.svg" width="37" alt="" />Paperfin
+      </button>
+      <nav class="flex items-center gap-6">
+        <button (click)="drawer = !drawer; history()">My files</button>
+        <button
+          class="offline"
+          title="Save the app and OCR models for offline use (about 22 MB)"
+          (click)="cache()"
+          [disabled]="offline === 'Saving…'"
+        >
+          {{ offline === "Offline ready" && prompt ? "Install app" : offline }}
+        </button>
+        <button
+          aria-label="Favorites"
+          class="flex gap-2 items-center"
+          (click)="select(5); list.scrollIntoView()"
+        >
+          <span class="text-xl">☆</span>
+          <span class="hidden sm:inline">Favorites</span>
+        </button>
+        <button
+          class="mode"
+          aria-label="Toggle dark mode"
+          (click)="dark = !dark; save()"
+        >
+          @if (dark) {
+            ☀
+          } @else {
+            <svg
+              width="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M21 14A10 10 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z" />
+            </svg>
+          }
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main #home class="wrap">
+    @if (note) {
+      <button class="my-3 text-sm" (click)="note = ''">{{ note }} ×</button>
+    }
+    @if (drawer) {
+      <section class="shelf my-5">
+        <div class="flex items-center justify-between">
+          <h2>My files</h2>
+          <button (click)="drawer = false">Close</button>
+        </div>
+        <p>
+          Only results you save appear here. Stored in this browser, accessible
+          to anyone using this profile. Clearing site data removes them.
+        </p>
+        @for (item of saved; track item.id) {
+          <div class="flex flex-wrap items-center gap-3 py-3 text-sm">
+            <strong class="break-all">{{ item.file.name }}</strong>
+            <button (click)="download(item.file)">Download</button>
+            @if (item.file.type === "application/pdf") {
+              <select
+                aria-label="Reuse PDF"
+                #reuse
+                (change)="open(tools[+reuse.value], [item.file])"
+              >
+                <option disabled selected>Open in…</option>
+                @for (t of tools; track t.id; let i = $index) {
+                  @if (t.accept === ".pdf") {
+                    <option [value]="i">{{ t.name }}</option>
+                  }
+                }
+              </select>
+            }
+            <button (click)="history('remove', item.id)">Remove</button>
+          </div>
+        } @empty {
+          <p class="mt-3">
+            No saved files yet. Choose Save locally after processing a document.
+          </p>
+        }
+      </section>
+    }
+    <section class="hero relative">
+      <img class="flight" src="/flight.svg" alt="" />
+      <h1>PDF tools, <em>simplified.</em></h1>
+      <p>Everything you need to work with PDFs. Free, fast and private.</p>
+      <label class="search flex items-center gap-3"
+        ><svg
+          width="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <input
+          id="search"
+          class="flex-1 min-w-0"
+          placeholder="Search tools…"
+          [(ngModel)]="q"
+          (input)="group = 0"
+          (keydown.enter)="shown.length && open(shown[0])"
+        />
+        @if (q) {
+          <button (click)="q = ''" aria-label="Clear search">✕</button>
+        } @else {
+          <kbd>⌘ K</kbd>
+        }
+      </label>
+    </section>
+    <section #list class="pb-12">
+      <div class="bar flex items-center justify-between gap-4">
+        <div class="filters flex gap-2 overflow-auto">
+          @for (g of groups; track g; let i = $index) {
+            @if (i !== 5 || group === 5) {
+              <button [class.active]="group === i" (click)="select(i)">
+                {{ g }}
+              </button>
+            }
+          }
+        </div>
+        <span class="privacy flex items-center gap-2"
+          ><svg
+            width="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#11996e"
+            stroke-width="2"
+          >
+            <path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6" /></svg
+          >Files stay on your device</span
+        >
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @for (t of shown; track t.id) {
+          <article class="relative" [style.--ink]="t.color">
+            <button class="card text-left w-full h-full" (click)="open(t)">
+              <svg
+                class="art"
+                width="54"
+                height="56"
+                viewBox="0 0 54 56"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="5"
+                  y="7"
+                  width="33"
+                  height="42"
+                  rx="5"
+                  transform="rotate(-12 21 28)"
+                  fill="currentColor"
+                  opacity=".24"
+                />
+                <path
+                  d="M18 4h17l12 12v30q0 5-5 5H18q-5 0-5-5V9q0-5 5-5Z"
+                  fill="currentColor"
+                />
+                <path d="M35 4v8q0 4 4 4h8" fill="white" opacity=".65" />
+                @if (t.icon.length > 3) {
+                  <path
+                    [attr.d]="t.icon"
+                    transform="translate(18 18)"
+                    stroke="white"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.1"
+                  />
+                } @else {
+                  <text
+                    x="30"
+                    y="37"
+                    text-anchor="middle"
+                    fill="white"
+                    font-weight="800"
+                    [attr.font-size]="t.icon.length > 1 ? 13 : 21"
+                  >
+                    {{ t.icon }}
+                  </text>
+                }
+              </svg>
+              <h2>{{ t.name }}</h2>
+              <p>{{ t.desc }}</p>
+            </button>
+            <button
+              class="star"
+              [class.saved]="fav.includes(t.id)"
+              [attr.aria-label]="'Favorite ' + t.name"
+              [attr.aria-pressed]="fav.includes(t.id)"
+              (click)="star(t)"
+            >
+              <svg
+                width="19"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"
+                />
+              </svg>
+            </button>
+          </article>
+        } @empty {
+          <div class="col-span-full py-14 text-center">
+            {{
+              group === 5
+                ? "Star a tool to save it here."
+                : "No tools match your search."
+            }}
+            <button class="underline" (click)="select(0)">
+              Show all tools
+            </button>
+          </div>
+        }
+      </div>
+      @if (recent.length) {
+        <div class="flex gap-4 flex-wrap mt-8 text-sm">
+          <strong>Recently used</strong>
+          @for (t of tools; track t.id) {
+            @if (recent.includes(t.id)) {
+              <button class="underline" (click)="open(t)">{{ t.name }}</button>
+            }
+          }
+        </div>
+      }
+    </section>
+    <footer class="flex justify-between py-6 text-sm">
+      <strong>Paperfin</strong>
+      <a href="https://github.com/Arijitcodes067/Paperfin-PDF"
+        >Source on GitHub ↗</a
+      >
+    </footer>
+  </main>
+  <dialog
+    [class.large]="placement || tool?.id === 'order'"
+    #dlg
+    (cancel)="busy && $event.preventDefault()"
+    (close)="reset()"
+  >
+    @if (tool) {
+      <div class="flex items-center justify-between">
+        <h2>{{ tool.name }}</h2>
+        <button aria-label="Close" [disabled]="busy" (click)="dlg.close()">
+          ✕
+        </button>
+      </div>
+      <p>{{ tool.desc }}</p>
+      @if (result) {
+        <h3 class="mt-6 font-bold">Your file is ready</h3>
+        <p class="break-all">{{ result.name }} · {{ size(result.size) }}</p>
+        @if (tool.id === "compress" && files.length === 1) {
+          <p>
+            {{
+              result.size >= files[0].size
+                ? "The original is smaller or equal in size."
+                : "Reduced by " +
+                  (100 - (result.size / files[0].size) * 100).toFixed(1) +
+                  "%"
+            }}
+          </p>
+        }
+        <a class="primary" [href]="url" [download]="result.name"
+          >Download file ↓</a
+        >
+        <div class="flex gap-4 my-3 text-sm">
+          <button
+            (click)="history('save', undefined, result)"
+            [disabled]="notice === 'Saved to this browser'"
+          >
+            Save locally
+          </button>
+          @if (shareable) {
+            <button (click)="share()">Share / Save to cloud</button>
+          }
+        </div>
+        <p>{{ notice }}</p>
+        @if (result.type === "application/pdf" && tool.id !== "certificate") {
+          <label
+            >Continue with this PDF<select
+              #next
+              (change)="open(tools[+next.value], [result])"
+            >
+              <option disabled selected>Choose another tool</option>
+              @for (t of tools; track t.id; let i = $index) {
+                @if (t.accept === ".pdf") {
+                  <option [value]="i">{{ t.name }}</option>
+                }
+              }
+            </select></label
+          >
+        }
+        <button class="mt-5 underline" (click)="open(tool)">Start over</button>
+      } @else {
+        <fieldset [disabled]="!!busy">
+          @if (canBatch) {
+            <label class="batch"
+              ><input
+                type="checkbox"
+                [checked]="batch"
+                (change)="changeBatch()"
+              />
+              Batch mode · one result per file in a ZIP</label
+            >
+          }
+          <input
+            #picker
+            hidden
+            type="file"
+            [accept]="tool.accept"
+            [multiple]="many"
+            (change)="add(picker.files); picker.value = ''"
+          />
+          <button
+            class="drop"
+            (click)="picker.click()"
+            (dragover)="$event.preventDefault()"
+            (drop)="$event.preventDefault(); add($event.dataTransfer.files)"
+          >
+            <strong>{{
+              files.length
+                ? many
+                  ? "Add files"
+                  : "Replace file"
+                : "Choose " +
+                  tool.accept.toUpperCase().replaceAll(".", "") +
+                  (many ? " files" : " file")
+            }}</strong>
+            <small
+              >or drop files here · choose synced cloud folders in your file
+              picker</small
+            >
+          </button>
+          @for (f of files; track $index; let i = $index) {
+            <div class="flex items-center gap-3 my-3 text-sm">
+              <span class="truncate flex-1">{{ f.name }}</span
+              >{{ size(f.size) }}
+              @if (many) {
+                <button
+                  aria-label="Move up"
+                  [disabled]="!i"
+                  (click)="move(i, i - 1)"
+                >
+                  ↑</button
+                ><button
+                  aria-label="Move down"
+                  [disabled]="i === files.length - 1"
+                  (click)="move(i, i + 1)"
+                >
+                  ↓
+                </button>
+              }
+              <button
+                aria-label="Remove file"
+                (click)="files.splice(i, 1); count = null"
+              >
+                ✕
+              </button>
+            </div>
+          }
+          @if (files.length) {
+            @if (count) {
+              <small>{{ count }} {{ count === 1 ? "page" : "pages" }}</small>
+            }
+            @if (tool.id === "order" && count) {
+              <label
+                >Page order<input
+                  [(ngModel)]="range"
+                  (change)="arrange()"
+                  placeholder="3,1-2"
+              /></label>
+              <div class="flex gap-3 items-center my-3 text-sm">
+                <button (click)="order.reverse(); sync()">Reverse</button
+                ><button (click)="range = ''; arrange(); sync()">Reset</button
+                ><span>Drag thumbnails or use arrows</span>
+              </div>
+              <div class="tiles">
+                @for (n of order; track $index; let i = $index) {
+                  <div
+                    draggable="true"
+                    (dragstart)="drag = i"
+                    (dragend)="drag = null"
+                    (dragover)="$event.preventDefault()"
+                    (drop)="$event.preventDefault(); reorder(drag, i)"
+                  >
+                    @if (thumbs[n]) {
+                      <img
+                        [src]="thumbs[n]"
+                        draggable="false"
+                        [alt]="'Page ' + (n + 1)"
+                      />
+                    }
+                    <strong>{{ n + 1 }}</strong>
+                    <div class="flex justify-center">
+                      <button
+                        aria-label="Move left"
+                        (click)="reorder(i, i - 1)"
+                      >
+                        ←</button
+                      ><button
+                        aria-label="Move right"
+                        (click)="reorder(i, i + 1)"
+                      >
+                        →
+                      </button>
+                      <button
+                        aria-label="Duplicate"
+                        (click)="order.splice(i, 0, n); sync()"
+                      >
+                        +</button
+                      ><button
+                        aria-label="Delete page"
+                        [disabled]="order.length === 1"
+                        (click)="order.splice(i, 1); sync()"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+            @if (["rotate", "extract", "remove", "split"].includes(tool.id)) {
+              <label
+                >{{
+                  tool.id === "remove"
+                    ? "Pages to remove"
+                    : "Pages in order · blank selects all"
+                }}<input [(ngModel)]="range" placeholder="1, 3-5, 2"
+              /></label>
+            }
+            @if (tool.id === "rotate") {
+              <label
+                >Clockwise rotation<select [(ngModel)]="angle">
+                  <option>90</option>
+                  <option>180</option>
+                  <option>270</option>
+                </select></label
+              >
+            }
+            @if (tool.id === "crop") {
+              <label
+                >Margin in points · cropped content remains in file<input
+                  type="number"
+                  [(ngModel)]="margin"
+              /></label>
+            }
+            @if (tool.id === "compress") {
+              <label
+                >Compression<select [(ngModel)]="quality">
+                  <option value="keep">
+                    Keep selectable text · optimize images and streams
+                  </option>
+                  <option value="0.8">Image only · smallest</option>
+                  <option value="1.2">Image only · balanced</option>
+                  <option value="1.8">Image only · high quality</option>
+                </select></label
+              >
+            }
+            @if (
+              tool.id === "gray" ||
+              (tool.id === "compress" && quality !== "keep")
+            ) {
+              <p>
+                Converts pages to images. Text, links and forms lose
+                interactivity.
+              </p>
+            }
+            @if (tool.id === "certificate") {
+              <label
+                >Your signing certificate<input
+                  type="file"
+                  accept=".p12,.pfx"
+                  (change)="certificate = $event.target.files[0]"
+              /></label>
+              <label
+                >Certificate password<input
+                  type="password"
+                  autocomplete="off"
+                  [(ngModel)]="password"
+              /></label>
+              <p>
+                Use your own PKCS#12 file. Signing adds a certificate signature
+                without a visible stamp. Editing afterward may invalidate it.
+              </p>
+            }
+            @if (tool.id === "protect" || tool.id === "unlock") {
+              <label
+                >Password<input
+                  type="password"
+                  autocomplete="off"
+                  [(ngModel)]="password"
+              /></label>
+              <p>
+                {{
+                  tool.id === "protect"
+                    ? "Keep this password safe. There is no recovery option."
+                    : "Enter the current password to export an unencrypted copy."
+                }}
+              </p>
+            }
+            @if (tool.id === "ocr") {
+              <label
+                >Language<select [(ngModel)]="lang">
+                  <option value="eng">English</option>
+                  <option value="hin">Hindi</option>
+                  <option value="ben">Bengali</option>
+                </select></label
+              >
+              <p>Exports recognized text as TXT. Check names and numbers.</p>
+            }
+            @if (["word", "slides"].includes(tool.id)) {
+              <label
+                >Output<select [(ngModel)]="outputMode">
+                  <option value="editable">
+                    Editable text · approximate formatting
+                  </option>
+                  <option value="visual">Page images · preserve layout</option>
+                </select></label
+              >
+              <p>Pages without text are exported as images.</p>
+            }
+            @if (["docx", "xlsx"].includes(tool.id)) {
+              <p>
+                Exports rendered pages. Complex layouts may change. Check the
+                result before sharing.
+              </p>
+            }
+            @if (tool.id === "excel") {
+              <p>One sheet per page. Review inferred columns and numbers.</p>
+            }
+            @if (tool.id === "water") {
+              <label>Text<input maxlength="120" [(ngModel)]="value" /></label>
+            }
+            @if (placement) {
+              <div class="controls">
+                <label
+                  >Page<input
+                    type="number"
+                    min="1"
+                    [max]="count"
+                    [(ngModel)]="pageNo"
+                    (ngModelChange)="inspect()"
+                /></label>
+                @if (tool.id !== "redact") {
+                  <label
+                    >Action<select [(ngModel)]="mode">
+                      @for (
+                        m of tool.id === "sign"
+                          ? ["Draw", "Signature"]
+                          : ["Text", "Highlight", "Draw", "Replace"];
+                        track m
+                      ) {
+                        <option>{{ m }}</option>
+                      }
+                    </select></label
+                  >
+                  <label>Color<input type="color" [(ngModel)]="color" /></label>
+                  <label
+                    >Size<input
+                      type="range"
+                      min="6"
+                      max="60"
+                      [(ngModel)]="penSize"
+                  /></label>
+                }
+                <button
+                  [disabled]="!marks.length"
+                  (click)="marks.pop(); paint()"
+                >
+                  Undo
+                </button>
+              </div>
+              @if (["Text", "Signature", "Replace"].includes(mode)) {
+                <label>Text<input maxlength="160" [(ngModel)]="value" /></label>
+              }
+              <p class="my-3">
+                {{
+                  mode === "Draw"
+                    ? "Draw directly on the page."
+                    : mode === "Text" || mode === "Signature"
+                      ? "Tap the page to place text."
+                      : "Drag a rectangle over the area."
+                }}
+                {{ marks.length }} {{ marks.length === 1 ? "mark" : "marks" }}
+              </p>
+              @if (mode === "Replace" || mode === "Redact") {
+                <p class="warning">
+                  Cover the entire area. Export rebuilds every page as an image
+                  and discards all text layers, links and form fields. Review
+                  every page before sharing.
+                </p>
+              }
+              @if (tool.id === "sign") {
+                <p>Visual signature only.</p>
+              }
+              @if (preview) {
+                <canvas
+                  id="editor"
+                  aria-label="Page preview"
+                  (pointerdown)="start($event)"
+                  (pointermove)="trace($event)"
+                  (pointerup)="stop($event)"
+                  (pointercancel)="current = null; paint()"
+                ></canvas>
+              }
+            }
+            <button
+              class="primary"
+              [disabled]="
+                (placement && !marks.length) ||
+                (tool.id === 'certificate' && !certificate)
+              "
+              (click)="run()"
+            >
+              {{ busy || tool.name }}
+            </button>
+          }
+        </fieldset>
+        @if (error) {
+          <p role="alert" class="mt-3 text-red-500">{{ error }}</p>
+        }
+      }
+    }
+  </dialog>
 </div>
-<span class="privacy flex items-center gap-2"><svg width="17" viewBox="0 0 24 24" fill="none" stroke="#11996e" stroke-width="2"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6"/></svg>Files stay on your device</span></div>
-<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-@for(t of shown;track t.id){
-<article class="relative" [style.--ink]="t.color">
-<button class="card text-left w-full h-full" (click)="open(t)">
-<svg class="art" width="54" height="56" viewBox="0 0 54 56" fill="none" aria-hidden="true">
-<rect x="5" y="7" width="33" height="42" rx="5" transform="rotate(-12 21 28)" fill="currentColor" opacity=".24"/>
-<path d="M18 4h17l12 12v30q0 5-5 5H18q-5 0-5-5V9q0-5 5-5Z" fill="currentColor"/>
-<path d="M35 4v8q0 4 4 4h8" fill="white" opacity=".65"/>
-@if(t.icon.length>3){<path [attr.d]="t.icon" transform="translate(18 18)" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"/>}
-@else{<text x="30" y="37" text-anchor="middle" fill="white" font-weight="800" [attr.font-size]="t.icon.length>1?13:21">{{t.icon}}</text>}
-</svg>
-<h2>{{t.name}}</h2><p>{{t.desc}}</p></button>
-<button class="star" [class.saved]="fav.includes(t.id)" [attr.aria-label]="'Favorite '+t.name" [attr.aria-pressed]="fav.includes(t.id)" (click)="star(t)"><svg width="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1Z"/></svg></button>
-</article>
-}@empty{<div class="col-span-full py-14 text-center">{{group===5?'Star a tool to save it here.':'No tools match your search.'}} <button class="underline" (click)="select(0)">Show all tools</button></div>}
-</div>
-@if(recent.length){<div class="flex gap-4 flex-wrap mt-8 text-sm"><strong>Recently used</strong>@for(t of tools;track t.id){@if(recent.includes(t.id)){<button class="underline" (click)="open(t)">{{t.name}}</button>}}</div>}
-</section>
-<footer class="flex justify-between py-6 text-sm"><strong>Paperfin</strong> <a href="https://github.com/Arijitcodes067/Paperfin-PDF">Source on GitHub ↗</a></footer>
-</main>
-<dialog #dlg (cancel)="busy && $event.preventDefault()" (close)="reset()">
-@if(tool){
-<div class="flex items-center justify-between"><h2>{{tool.name}}</h2><button aria-label="Close" [disabled]="busy" (click)="dlg.close()">✕</button></div>
-<p>{{tool.desc}}</p>
-@if(result){
-<h3 class="mt-6 font-bold">Your file is ready</h3>
-<p class="break-all">{{result.name}} · {{size(result.size)}}</p>
-@if(tool.id==='compress'){<p>{{result.size>=files[0].size?'The original is smaller or equal in size.':'Reduced by '+(100-result.size/files[0].size*100).toFixed(1)+'%'}}</p>}
-<a class="primary" [href]="url" [download]="result.name">Download file ↓</a>
-@if(result.type==='application/pdf'){
-<label>Continue with this PDF<select #next (change)="open(tools[+next.value],[result])"><option disabled selected>Choose another tool</option>@for(t of tools;track t.id;let i=$index){@if(t.accept==='.pdf'){<option [value]="i">{{t.name}}</option>}}</select></label>}
-<button class="mt-5 underline" (click)="open(tool)">Start over</button>
-}@else{
-<fieldset [disabled]="!!busy">
-<input #picker hidden type="file" [accept]="tool.accept" [multiple]="tool.multi" (change)="add(picker.files);picker.value=''">
-<button class="drop" (click)="picker.click()" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault();add($event.dataTransfer.files)">
-<strong>{{files.length?(tool.multi?'Add files':'Replace file'):'Choose '+tool.accept.toUpperCase().replaceAll('.','')+' files'}}</strong>
-<small>or drag and drop here · processed locally</small></button>
-@for(f of files;track $index;let i=$index){
-<div class="flex items-center gap-3 my-3 text-sm"><span class="truncate flex-1">{{f.name}}</span>{{size(f.size)}}
-@if(tool.multi){<button aria-label="Move up" [disabled]="!i" (click)="move(i,i-1)">↑</button><button aria-label="Move down" [disabled]="i===files.length-1" (click)="move(i,i+1)">↓</button>}
-<button aria-label="Remove file" (click)="files.splice(i,1);count=null">✕</button></div>}
-@if(files.length){
-@if(count){<small>{{count}} pages</small>}
-@if(['order','rotate','extract','remove','split'].includes(tool.id)){<label>{{tool.id==='remove'?'Pages to remove':'Pages in order · blank selects all'}}<input [(ngModel)]="range" placeholder="1, 3-5, 2"></label>}
-@if(tool.id==='rotate'){<label>Clockwise rotation<select [(ngModel)]="angle"><option>90</option><option>180</option><option>270</option></select></label>}
-@if(tool.id==='crop'){<label>Margin in points · cropped content remains in file<input type="number" [(ngModel)]="margin"></label>}
-@if(tool.id==='compress'){<label>Image quality<select [(ngModel)]="quality"><option value="0.8">Smallest</option><option value="1.2">Balanced</option><option value="1.8">High</option></select></label>}
-@if(['compress','gray','slides'].includes(tool.id)){<p>Converts pages to images. Text, links and forms lose interactivity.</p>}
-@if(['txt','docx','word'].includes(tool.id)){<p>Text only. Layout and images are omitted. PDF creation supports Western European characters.</p>}
-@if(placement||tool.id==='water'){<label>{{tool.id==='sign'?'Typed signature · visual only':'Text'}}<input maxlength="120" [(ngModel)]="value"></label>}
-@if(placement){<label>Page · click the preview to position text<input type="number" min="1" [(ngModel)]="pageNo" (ngModelChange)="inspect()"></label>
-@if(preview){<div class="relative overflow-hidden mt-3"><img class="w-full cursor-crosshair" [src]="preview" alt="Page preview" (click)="x=$event.offsetX/$event.target.width;y=$event.offsetY/$event.target.height"><span class="absolute pointer-events-none text-blue-950 -translate-y-full" [style.left.%]="100*x" [style.top.%]="100*y">{{value||'+'}}</span></div>}}
-<button class="primary" (click)="run()">{{busy||tool.name}}</button>
-}
-</fieldset>
-@if(error){<p role="alert" class="mt-3 text-red-500">{{error}}</p>}
-}
-}
-</dialog></div>
